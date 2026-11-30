@@ -16,7 +16,7 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-HEMI   <- "bilat"      # never pool hemispheres: each has its own orientation
+HEMI   <- "right"      # never pool hemispheres: each has its own orientation
 METRIC <- "contrast"   # any numeric column of grid_runs: contrast, rayleigh_z, ...
 
 # 6-fold symmetry: orientations live on a 60 deg circle, so the largest

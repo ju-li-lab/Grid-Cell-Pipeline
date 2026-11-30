@@ -31,15 +31,32 @@ library(readr)
 # One or more GridCAT output directories. Names become the gridcat_run label;
 # unnamed entries are labelled by their folder name.
 GRIDCAT_DIRS <- c(
-  "/Users/juli/Desktop/SIRIUS/results_sirius_oap/sirius_oap_crew/",
-  "/Users/juli/Desktop/SIRIUS/results_sirius_oap/sirius_oap_control/",
-  "/Users/juli/Desktop/SIRIUS/sirius_oap_ev45/sirius_oap_ev45_crew/",
-  "/Users/juli/Desktop/SIRIUS/sirius_oap_ev45/sirius_oap_ev45_control/",
-  "/Users/juli/Desktop/SIRIUS/results_GLM_output_5f_pmod_avg0_ev23_smooth0_thr00_oap/",
-  "/Users/juli/Desktop/SIRIUS/results_GLM_output_7f_pmod_avg0_ev23_smooth0_thr00_oap/",
-  "/Users/juli/Desktop/SOLIS/results_solis_oap/",
-  "/Users/juli/Desktop/SOLIS/results_GLM_output_6f_pmod_ev45_pmoap_thr00/",
-  "/Users/juli/Desktop/SOLIS/results_GLM_output_6f_pmod_ev23_pmoap_thr00_noamplitude/"
+  "/Volumes/train_juli/SOLIS/GLM_output_5f_pmod_ev23_pmoap_thr00_smooth0",
+  "/Volumes/train_juli/SOLIS/GLM_output_5f_pmod_ev23_pmoap_thr00_smooth4",
+  "/Volumes/train_juli/SOLIS/GLM_output_6f_pmod_ev23_pmoap_thr00",
+  "/Volumes/train_juli/SOLIS/GLM_output_6f_pmod_ev23_pmoap_thr00_smooth4",
+  "/Volumes/train_juli/SOLIS/GLM_output_6f_pmod_ev23_pmprince_thr00",
+  "/Volumes/train_juli/SOLIS/GLM_output_6f_pmod_ev45_pmoap_thr00",
+  "/Volumes/train_juli/SOLIS/GLM_output_7f_pmod_ev23_pmoap_thr00_smooth0",
+  "/Volumes/train_juli/SOLIS/GLM_output_7f_pmod_ev23_pmoap_thr00_smooth4",
+  "/Volumes/train_juli/SIRIUS/GLM_output_5f_pmod_avg0_ev23_smooth0_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_5f_pmod_avg0_ev23_smooth4_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_pmprince",
+  "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev23_smooth4_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev45_smooth0_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_7f_pmod_avg0_ev23_smooth0_thr00_oap",
+  "/Volumes/train_juli/SIRIUS/GLM_output_7f_pmod_avg0_ev23_smooth4_thr00_oap",
+  "/Volumes/train_juli/SOLIS/GLM_output_1f_pmod_ev45_pmoap_thr00_smooth0/",
+  "/Volumes/train_juli/SIRIUS/GLM_output_1f_pmod_avg0_ev45_smooth0_thr00_oap/",
+  "/Volumes/train_juli/SOLIS/GLM_output_6f_pmod_ev23_pmoap_thr00_smooth0_nozeroduration/",
+  "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_oap_nozeroduration/",
+  "/Volumes/train_juli/SOLIS/GLM_output_1f_pmod_ev77_pmoap_thr00_smooth0",
+  "/Volumes/train_juli/SOLIS/GLM_output_1f_pmod_ev23_pmoap_thr00_smooth0",
+  "/Volumes/train_juli/BRAVITY_CONTROL/GLM_output_6f_pmod_keep1_avg0_oap_ev23_thr00",
+  "/Volumes/train_juli/BRAVITY_CONTROL/GLM_output_6f_pmod_keep1_avg0_oap_ev45_thr00",
+  "/Volumes/train_juli/SIRIUS/GLM_output_1f_pmod_avg0_ev23_smooth0_thr00_oap"
+  
 )
 
 SUBJECT_INFO_CSV <- "subject_info.csv"

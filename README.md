@@ -331,6 +331,7 @@ tools/                  run by hand, not part of the chain
   scan_multirun.sh      write run_selection.tsv
   check_roi_coverage.sh how much of each ROI survives SPM's implicit mask
   compare_roi_sessions.m  ses-02 ROI masks on the ses-01 EPI grid: overlap and shift
+  drop_zero_end_events.py  drop the 0-s events the 600 s timer leaves at the end of EventData files
   ...
 R/                      importing and plotting the results
 ```
