@@ -83,6 +83,12 @@ if ~isempty(boldJson)
             end
         end
 
+        % SCOPE and Unwarp both shift voxels along the second voxel axis only
+        if strcmp(CFG.PREPROC_MODE, 'scope') && ~strcmp(bidsAxis, 'y')
+            fprintf('  WARNING: the BOLD is phase-encoded along %s, but SCOPE and Unwarp only correct along j\n', bidsPE);
+            nWarnings = nWarnings + 1;
+        end
+
         if strcmp(CFG.PREPROC_MODE, 'realign_unwarp') && ~isempty(fslPE)
             if bidsPE_hasSign
                 % Check blip direction consistency: j -> +1, j- -> -1
@@ -148,8 +154,8 @@ else
     fprintf('  No BOLD JSON sidecar found — skipping BOLD parameter validation.\n');
 end
 
-% --- The reverse-PE EPI topup was given ---
-if strcmp(CFG.PREPROC_MODE, 'topup') && ~isempty(reverseFile)
+% --- The reverse-PE EPI topup or SCOPE was given ---
+if ismember(CFG.PREPROC_MODE, {'topup','scope'}) && ~isempty(reverseFile)
     revJson = regexprep(reverseFile, '\.nii(\.gz)?$', '.json');
 
     if isfile(revJson)
@@ -165,7 +171,8 @@ if strcmp(CFG.PREPROC_MODE, 'topup') && ~isempty(reverseFile)
             revPE = rj.PhaseEncodingAxis;
             revPE_hasSign = false;
         end
-        if ~isempty(revPE)
+        % SCOPE takes no PE directions from the config, so only topup's are checked
+        if ~isempty(revPE) && strcmp(CFG.PREPROC_MODE, 'topup')
             fslRevPE = bids_pe_to_fsl(revPE);
             configRevAxis = regexprep(CFG.TOPUP_PE_DIR_REVERSE, '-$', '');
             bidsRevAxis = regexprep(fslRevPE, '-$', '');

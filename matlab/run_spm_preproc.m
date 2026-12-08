@@ -112,8 +112,8 @@ STAGES = resolve_stages(stages, CFG.SLICETIME_ORDER);
 % --------- Safety / init ----------
 assert(isfolder(BIDS_ROOT), 'BIDS_ROOT not found: %s', BIDS_ROOT);
 assert(startsWith(SUB,'sub-') && startsWith(SES,'ses-'), 'SUB/SES must look like sub-01s06 / ses-01');
-assert(ismember(CFG.PREPROC_MODE, {'realign_unwarp','topup','realign_only','precalc_fieldmap'}), ...
-    'Unknown PREPROC_MODE: %s (must be realign_unwarp, topup, precalc_fieldmap or realign_only)', ...
+assert(ismember(CFG.PREPROC_MODE, {'realign_unwarp','topup','scope','realign_only','precalc_fieldmap'}), ...
+    'Unknown PREPROC_MODE: %s (must be realign_unwarp, topup, scope, precalc_fieldmap or realign_only)', ...
     CFG.PREPROC_MODE);
 if strcmp(CFG.PREPROC_MODE, 'precalc_fieldmap')
     assert(ismember(CFG.FIELDMAP_UNITS, {'rad/s','rads','rad_per_s','hz'}), ...
@@ -161,12 +161,17 @@ end
 fprintf('Reading from:       %s\n', RAW.ses);
 fprintf('Writing to:         %s%s\n', DER.sesDir, tern(doReset, '   (cleared first)', '   (resuming)'));
 
+% The reverse-PE EPI is read by topup in its own stage, and by SCOPE in the
+% vdm stage (SCOPE writes the VDM directly).
+needReverse = (STAGES.topup && strcmp(CFG.PREPROC_MODE, 'topup')) || ...
+              (STAGES.vdm   && strcmp(CFG.PREPROC_MODE, 'scope'));
+
 % --------- Which directories a run actually needs depends on the stages ------
 if STAGES.vdm && ismember(CFG.PREPROC_MODE, {'realign_unwarp','precalc_fieldmap'})
     assert(isfolder(RAW.fmap) || isfolder(DER.fieldmapSes), ...
         ['No fieldmap directory for %s / %s.\n' ...
          '  Looked in %s\n  and in %s'], SUB, SES, RAW.fmap, DER.fieldmapSes);
-elseif STAGES.topup && strcmp(CFG.PREPROC_MODE, 'topup') && strcmp(CFG.TOPUP_REVERSE_PE_DIR, 'fmap')
+elseif needReverse && strcmp(CFG.TOPUP_REVERSE_PE_DIR, 'fmap')
     assert(isfolder(RAW.fmap), 'Missing fmap dir: %s (TOPUP_REVERSE_PE_DIR=fmap)', RAW.fmap);
 end
 if STAGES.coreg && CFG.DO_COREG_ROIS
@@ -248,11 +253,13 @@ elseif strcmp(CFG.PREPROC_MODE, 'precalc_fieldmap') && STAGES.vdm
     fprintf('Fieldmap magnitude: %s\n', fieldmapMag);
     fprintf('Fieldmap units:     %s\n', CFG.FIELDMAP_UNITS);
 
-elseif strcmp(CFG.PREPROC_MODE, 'topup') && STAGES.topup
+elseif needReverse
     reverseSrc = select_reverse_pe(RAW, SUB, SES, CFG, runSel, anchor);
     reversePE_epi = bids_stage(reverseSrc, fmapDir);
     fprintf('Reverse-PE EPI:  %s\n', reversePE_epi);
-    fprintf('Topup apply method: %s\n', CFG.TOPUP_APPLY_METHOD);
+    if strcmp(CFG.PREPROC_MODE, 'topup')
+        fprintf('Topup apply method: %s\n', CFG.TOPUP_APPLY_METHOD);
+    end
 end
 
 % --------- T2w + ROIs (only the coreg stage uses them) ----------
@@ -318,7 +325,7 @@ for ii = 1:nTasks
 end
 
 % Does this configuration need voxel displacement maps at all?
-needVDM = ismember(CFG.PREPROC_MODE, {'realign_unwarp','precalc_fieldmap'}) || ...
+needVDM = ismember(CFG.PREPROC_MODE, {'realign_unwarp','precalc_fieldmap','scope'}) || ...
           (strcmp(CFG.PREPROC_MODE, 'topup') && strcmp(CFG.TOPUP_APPLY_METHOD, 'vdm'));
 
 % =====================================================================
@@ -375,6 +382,9 @@ if STAGES.vdm
                     taskVDM{ii} = make_vdm( ...
                         struct('kind','precalcfieldmap','fieldmap',fieldmapHz,'magnitude',fieldmapMag), ...
                         epiRef, funcDir, fmapDir, CFG, tLabel);
+                case 'scope'
+                    fprintf('Estimating VDM with SPM SCOPE for task-%s...\n', tLabel);
+                    taskVDM{ii} = run_spm_scope(epiRef, reversePE_epi, funcDir, fmapDir, CFG, tLabel);
                 otherwise
                     fprintf('Converting topup field to VDM for task-%s...\n', tLabel);
                     taskVDM{ii} = convert_topup_to_vdm(topupPrefix, epiRef, funcDir, CFG, tLabel);
@@ -580,7 +590,7 @@ end
 % 'auto': the first stage this mode actually performs is the from-scratch mark
 switch CFG.PREPROC_MODE
     case 'topup',                          entry = 'topup';
-    case {'realign_unwarp','precalc_fieldmap'}, entry = 'vdm';
+    case {'realign_unwarp','precalc_fieldmap','scope'}, entry = 'vdm';
     otherwise,                             entry = 'realign';
 end
 doReset = STAGES.(entry);

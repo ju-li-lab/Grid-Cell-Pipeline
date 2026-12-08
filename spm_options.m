@@ -159,6 +159,23 @@ C.topup.interp = 'spline';
 
 
 %% ========================================================================
+%  5b. SPM SCOPE  (PREPROC_MODE=scope; spm.tools.spatial.scope)
+%  ========================================================================
+%  Estimates the VDM from the same reverse-PE EPI and writes it in voxels,
+%  ready for Realign & Unwarp, so it needs no PE direction or readout time:
+%  the BOLD must simply be phase-encoded along j (SCOPE and Unwarp only shift
+%  along the second voxel axis). Handed to SPM as is. These are the SPM batch
+%  defaults.
+
+C.scope = struct( ...
+    'fwhm',    [8 4 2 1 0], ...     % smoothing per level, mm, coarse to fine
+    'reg',     [0 10 100], ...      % penalties: [absolute, membrane, bending energy]
+    'rinterp', 2, ...               % B-spline degree used to sample the images
+    'jac',     0);                  % 1 = also model the intensity change of
+                                    % stretched and squeezed regions
+
+
+%% ========================================================================
 %  6. COREGISTRATION  (spm.spatial.coreg.estwrite)
 %  ========================================================================
 %  T2w -> session mean EPI, then reslice the ROI masks into EPI space.

@@ -74,7 +74,7 @@ BIDS_ROOT/
       func/
         sub-XX_ses-YY_task-run1_bold.nii.gz
         sub-XX_ses-YY_task-run1_bold.json
-        sub-XX_ses-YY_task-reverse_bold.nii.gz reverse-PE EPI, for topup
+        sub-XX_ses-YY_task-reverse_bold.nii.gz reverse-PE EPI, for topup or scope
 ```
 
 The ROI filenames must contain `ROI_LABEL` from `config.sh`. Assumptions: ROI
@@ -94,7 +94,7 @@ into a derivatives tree first and the copy is what gets touched.
   spm-preproc/sub-XX/ses-YY/
     func/   u*_bold.nii, rp_*.txt, vdm_task-*.nii, topup_*, meanu_session.nii, su*
     anat/   the T2w and the resliced ROI masks (r*_mask.nii)
-    fmap/   the fieldmap inputs
+    fmap/   the fieldmap inputs; in scope mode also scope_task-*/ (SCOPE's work files)
     config.sh, spm_options.m, preproc_provenance.json
   rois/           ROI masks imported by tools/move_rois.sh    (kept)
   fieldmaps/      fieldmaps built by tools/make_fieldmaps.sh  (kept)
@@ -123,7 +123,7 @@ folder name.
 | Stage | Does | Writes |
 |---|---|---|
 | `topup` | FSL topup distortion field | `func/topup_results_*` |
-| `vdm` | one voxel displacement map per task | `func/vdm_task-<N>.nii` |
+| `vdm` | one voxel displacement map per task (in `scope` mode SCOPE runs here) | `func/vdm_task-<N>.nii` |
 | `slicetime` | shift every slice to the same point in the TR | `a*_bold.nii` or `au*_bold.nii` |
 | `realign` | apply the correction + motion correction | `u*_bold.nii`, `rp_*.txt`, `meanu_session.nii` |
 | `coreg` | T2w → session mean, reslice the ROIs | `anat/r*_mask.nii` |
@@ -181,6 +181,7 @@ The prefix the later stages read is **derived, never stored** — from
 |---|---|---|
 | `realign_unwarp` | `phasediff` + `magnitude1` in `fmap/` | SPM's FieldMap toolbox builds the VDM |
 | `topup` | a reverse phase-encode EPI | FSL topup; `TOPUP_APPLY_METHOD` either converts the field to a VDM, or runs `applytopup` + Realign only |
+| `scope` | the same reverse phase-encode EPI | SPM's SCOPE writes the VDM for each task directly (task volume 1 against the reverse scan); no FSL. Settings: `C.scope` |
 | `precalc_fieldmap` | a ready-made B0 fieldmap | for sessions with a phasediff but **no** magnitude: `tools/make_fieldmaps.sh` builds it from the T1w |
 | `realign_only` | nothing | motion correction only |
 
@@ -332,6 +333,7 @@ tools/                  run by hand, not part of the chain
   check_roi_coverage.sh how much of each ROI survives SPM's implicit mask
   compare_roi_sessions.m  ses-02 ROI masks on the ses-01 EPI grid: overlap and shift
   drop_zero_end_events.py  drop the 0-s events the 600 s timer leaves at the end of EventData files
+  unwarp_figure.py      raw vs unwarped EPI, with a reference outline on every panel
   ...
 R/                      importing and plotting the results
 ```
@@ -352,9 +354,13 @@ EPI distortion is a few voxels; tens of voxels means the readout time or the
 field units are wrong. Corrected images looking *more* distorted is a
 sign-convention error.
 
+**Seeing the unwarping.** `tools/unwarp_figure.py` puts the raw and unwarped
+EPIs side by side with the outline of a distortion-free reference on every
+panel (see the top of the script for how to call it).
+
 **A setting had no effect.** Check it belongs to the mode you are running: in
 `topup` mode everything under `C.fieldmap` is inert, in `realign_unwarp` mode
-it is `C.topup` that does nothing.
+it is `C.topup` that does nothing, and `C.scope` only counts in `scope` mode.
 
 **Jobs.** `squeue -u $USER` to watch, `scancel <id>` to stop. SLURM logs land
 in `logs/`.

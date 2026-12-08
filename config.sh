@@ -64,6 +64,8 @@ TASKS=1,2,3
 # How to correct distortion:
 #   realign_unwarp   GRE fieldmap: needs phasediff + magnitude1 in fmap/
 #   topup            FSL topup from a reverse-PE EPI
+#   scope            SPM SCOPE from the same reverse-PE EPI, no FSL needed. It
+#                    runs in the vdm stage; its settings are C.scope in spm_options.m
 #   precalc_fieldmap ready-made B0 fieldmap (tools/make_fieldmaps.sh)
 #   realign_only     motion correction only
 PREPROC_MODE=realign_unwarp
@@ -157,12 +159,14 @@ STRICT_RUN_MATCHING=true
 # FSL module name, for: module load <this>
 FSL_MODULE=fsl/6.0.7.18
 
-# --- topup ---
+# --- topup and scope: finding the reverse-PE EPI ---
 # Where the reverse-PE EPI is: fmap | func | auto (fmap first, then func)
 TOPUP_REVERSE_PE_DIR=func
 
 # Filename substring for the reverse-PE EPI.
 TOPUP_REVERSE_PE_PATTERN=task-reverse_bold
+
+# --- topup only ---
 
 # FSL topup config file. Empty = FSL default b02b0.cnf
 TOPUP_CONFIG=

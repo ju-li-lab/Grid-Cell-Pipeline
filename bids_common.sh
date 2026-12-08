@@ -141,7 +141,7 @@ EOF
 mode_entry_stage() {
     case "${1:-realign_only}" in
         topup)                          printf 'topup'   ;;
-        realign_unwarp|precalc_fieldmap) printf 'vdm'    ;;
+        realign_unwarp|precalc_fieldmap|scope) printf 'vdm' ;;
         *)                              printf 'realign' ;;
     esac
 }
