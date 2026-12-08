@@ -1,8 +1,9 @@
 function vdm_out = convert_topup_to_vdm(topupPrefix, epiRef, funcDir, CFG, taskLabel)
 % CONVERT_TOPUP_TO_VDM  Convert FSL topup field to SPM-compatible VDM.
 %
-% The topup field (in Hz) is converted to a voxel displacement map (in mm)
-% using the formula: VDM = fieldmap_Hz * totalReadoutTime * voxelSize_PE
+% The topup field (in Hz) is converted to a voxel displacement map in VOXELS:
+% VDM = field_Hz * readout_s, negated when the BOLD is labelled with a
+% negative PE direction (see the sign note below).
 %
 % The VDM is then written as a NIfTI in funcDir for use with SPM Realign&Unwarp.
 
@@ -62,19 +63,20 @@ voxSize_PE = abs(Vepi.mat(peDim, peDim));
 readout_sec = CFG.TOPUP_READOUT_SEC;
 vdmData = fieldData * readout_sec;
 
-% If PE direction is negative, flip the sign.
-%
-% UNVERIFIED: topup's --fout sign is already defined relative to the first
-% row of acqparams.txt, so this flip may double-count. If the unwarped
-% images come out MORE distorted than the originals rather than less, try
-% removing this branch - that is what a sign error looks like.
+% Sign. topup corrects an image labelled +y by sampling it at
+% y + field*readout, and Realign & Unwarp samples at y + VDM (spm_uw_apply),
+% so for a +y BOLD the VDM is field*readout as it stands. Labelling the BOLD
+% y- negates topup's field, and this flip undoes that. Checked 2026-12-08 on
+% BRACE sub-01s13: y + field*readout reproduces topup's own corrected image
+% at r = 0.993 inside the brain, y - field*readout at 0.35 (uncorrected 0.71).
 if endsWith(peDir, '-')
     vdmData = -vdmData;
 end
 
 % Report the peak shift, so an implausible VDM is visible in the job log.
-% A sane EPI distortion is a few voxels; tens of voxels means the readout
-% time or the field units are wrong.
+% A sane EPI distortion is a few voxels (BRACE: about 12 at most); tens of
+% voxels means topup ran without regularisation (no --config). The readout
+% time cannot cause it: topup's field scales with 1/readout, so it cancels.
 fprintf('  VDM task-%s: peak shift %.2f voxels (= %.2f mm at %.2f mm PE voxel)\n', ...
     taskLabel, max(abs(vdmData(:))), max(abs(vdmData(:))) * voxSize_PE, voxSize_PE);
 

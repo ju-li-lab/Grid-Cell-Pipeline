@@ -13,15 +13,16 @@ library(ggplot2)
 
 # The GridCAT runs to compare, in their order on the x axis. List one study
 # at a time: SIRIUS and SOLIS share no subjects. NULL = every imported run, in
-# import order. SIRIUS 5f smooth0 is left out: it is a copy of the 7f smooth0
-# run (its run_info says xfold 7).
+# import order.
 GRIDCAT_RUNS <- c(
-  "GLM_output_6f_pmod_keep1_avg0_oap_ev45_thr00",
-  "GLM_output_6f_pmod_keep1_avg0_oap_ev23_thr00"
+  "GLM_output_5f_pmod_avg0_ev23_smooth0_thr00_oap_microtime",
+  "GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_oap_microtime",
+  "GLM_output_7f_pmod_avg0_ev23_smooth0_thr00_oap_microtime"
 )
 HEMI     <- "right"  # spaghetti only; the test below shows every hemisphere
 SESSION  <- 1
-SUBJCODE <- "s"      # SIRIUS: "s" crew, "c" control, c("s", "c") both
+SUBJCODE <- "c"      # SIRIUS: "s" crew, "c" control, c("s", "c") both
+EXCLUDE  <- c("sub-06c06", "sub-01c06")   # stalled subjects; character(0) keeps everyone
 
 stopifnot(exists("grid_runs"))
 if (is.null(GRIDCAT_RUNS)) GRIDCAT_RUNS <- run_info$gridcat_run
@@ -36,8 +37,9 @@ x_title    <- paste0("GridCAT run (all are ", paste(shared, collapse = "_"), ")"
 
 kept <- grid_runs %>%
   filter(gridcat_run %in% GRIDCAT_RUNS, !is_average, session == SESSION,
-         subject_code %in% SUBJCODE) %>%
+         subject_code %in% SUBJCODE, !subject_id %in% EXCLUDE) %>%
   mutate(gridcat_run = factor(gridcat_run, levels = GRIDCAT_RUNS, labels = run_labels))
+if (length(EXCLUDE)) cat("excluded:", paste(EXCLUDE, collapse = ", "), "\n")
 
 d <- filter(kept, hemisphere == HEMI)
 stopifnot(nrow(d) > 0)
@@ -107,3 +109,34 @@ p_zero <- ggplot(subject_contrast, aes(x = gridcat_run, y = contrast)) +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 30, hjust = 1))
 print(p_zero)
+
+
+# ---- mean contrast across the GridCAT runs, one plot per hemisphere -------------
+#  One bar per GridCAT run: its height is the mean over subjects, the box on it
+#  spans the quartiles with the median as its middle line, and the grey dots
+#  behind are the subjects (each the mean of its runs).
+
+for (h in c("left", "right")) {
+  subj_h <- filter(subject_contrast, hemisphere == h)
+  summ_h <- subj_h %>%
+    group_by(across(all_of(c("gridcat_run", if (by_group) "group")))) %>%
+    summarise(mean   = mean(contrast, na.rm = TRUE),
+              q1     = quantile(contrast, 0.25, na.rm = TRUE),
+              median = median(contrast, na.rm = TRUE),
+              q3     = quantile(contrast, 0.75, na.rm = TRUE), .groups = "drop")
+  p_mean <- ggplot(summ_h, aes(x = gridcat_run)) +
+    geom_col(aes(y = mean), fill = "grey85", width = 0.6) +
+    geom_hline(yintercept = 0, colour = "grey50") +
+    geom_point(data = subj_h, aes(y = contrast), colour = "grey60", size = 1.5,
+               position = position_jitter(width = 0.15, height = 0, seed = 1)) +
+    geom_crossbar(aes(y = median, ymin = q1, ymax = q3), width = 0.25,
+                  colour = "#0b0b0b", fill = NA) +
+    (if (by_group) facet_wrap(~ group)) +
+    labs(title = paste0("Mean contrast across GridCAT runs — ", h, ", session ", SESSION),
+         subtitle = paste0("bar: mean over subjects; box: quartiles, line = median; ",
+                           "grey dots: one per subject (mean of its runs)"),
+         x = x_title, y = "contrast") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 30, hjust = 1))
+  print(p_mean)
+}

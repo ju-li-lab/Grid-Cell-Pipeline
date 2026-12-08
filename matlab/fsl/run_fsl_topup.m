@@ -41,12 +41,16 @@ write_acqparams(acqparamsFile, CFG);
 fprintf('  Acqparams file: %s\n', acqparamsFile);
 
 % --- Step 4: Run FSL topup ---
-topupCmd = sprintf('topup --imain=%s --datain=%s --out=%s --fout=%s_field --iout=%s_corrected', ...
-    mergedFile, acqparamsFile, topupPrefix, topupPrefix, topupPrefix);
-
-if ~isempty(CFG.TOPUP_CONFIG)
-    topupCmd = sprintf('%s --config=%s', topupCmd, CFG.TOPUP_CONFIG);
+% Always with a config. Without one, topup uses its built-in defaults: a single
+% level with no regularisation (lambda=0), 8 mm smoothing and no intensity
+% scaling. On BRACE that gave a field of -2200..+3960 Hz. A bare name such as
+% b02b0.cnf is looked up in $FSLDIR/etc/flirtsch.
+config = CFG.TOPUP_CONFIG;
+if isempty(config)
+    config = 'b02b0.cnf';
 end
+topupCmd = sprintf('topup --imain=%s --datain=%s --config=%s --out=%s --fout=%s_field --iout=%s_corrected', ...
+    mergedFile, acqparamsFile, config, topupPrefix, topupPrefix, topupPrefix);
 
 % Add verbose flag for logging
 topupCmd = sprintf('%s --verbose', topupCmd);

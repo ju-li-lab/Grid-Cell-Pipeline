@@ -9,18 +9,21 @@
 library(dplyr)
 library(ggplot2)
 
-GRIDCAT_RUN <- c("GLM_output_1f_pmod_avg0_ev23_smooth0_thr00_oap")      # NULL = first imported run, or name one from run_info
+GRIDCAT_RUN <- c("GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_oap_microtime")      # NULL = first imported run, or name one from run_info
 HEMI        <- "right"   # "bilat", "left" or "right" — never pool hemispheres
-SUBJCODE <- "s" # allows filtering SIRIUS data for crew vs control
+SUBJCODE <- "c" # allows filtering SIRIUS data for crew vs control
+EXCLUDE  <- c("sub-06c06", "sub-01c06")   # stalled subjects; character(0) keeps everyone
 
 stopifnot(exists("grid_runs"))
 if (is.null(GRIDCAT_RUN)) GRIDCAT_RUN <- unique(grid_runs$gridcat_run)[1]
 
 d <- grid_runs %>%
-  filter(gridcat_run == GRIDCAT_RUN, !is_average, hemisphere == HEMI, subject_code == SUBJCODE)
+  filter(gridcat_run == GRIDCAT_RUN, !is_average, hemisphere == HEMI, subject_code == SUBJCODE,
+         !subject_id %in% EXCLUDE)
 stopifnot(nrow(d) > 0)
 
 cat("GridCAT run:", GRIDCAT_RUN, "—", HEMI, "\n")
+if (length(EXCLUDE)) cat("excluded:", paste(EXCLUDE, collapse = ", "), "\n")
 d %>%
   select(subject_id, session, run, contrast, rayleigh_z, pct_nan) %>%
   print(n = Inf)
@@ -76,7 +79,8 @@ p_nan <- ggplot(d, aes(x = subject_id, y = pct_nan, fill = factor(run_num))) +
 #  subject_info.csv has groups.
 
 subject_contrast <- grid_runs %>%
-  filter(gridcat_run == GRIDCAT_RUN, !is_average, subject_code == SUBJCODE) %>%
+  filter(gridcat_run == GRIDCAT_RUN, !is_average, subject_code == SUBJCODE,
+         !subject_id %in% EXCLUDE) %>%
   group_by(subject_id, group, hemisphere, session) %>%
   summarise(contrast = mean(contrast, na.rm = TRUE), .groups = "drop")
 by_group <- any(!is.na(subject_contrast$group))
