@@ -80,7 +80,8 @@ GRIDCAT_DIRS <- c(
   # "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev45_smooth0_thr00_oap_microtime_tempdispHRF",
   # "/Volumes/train_juli/SIRIUS/GLM_output_7f_pmod_avg0_ev23_smooth0_thr00_oap_microtime",
   # "/Volumes/train_juli/SIRIUS/GLM_output_6f_pmod_avg0_ev23_smooth0_thr00_oap_microtime",
-  "/Volumes/train_juli/BRACE/GLM_output_6f_pmod_avg0_thr00_ev23_HRF11_unwarp1/"
+  "/Volumes/train_juli/BRACE/GLM_output_6f_pmod_avg0_thr00_ev23_HRF11_unwarp1/",
+  "/Volumes/train_juli/NEUMAYER/GLM_output_6f_pmod_oap_avg0_ev23"
   
 )
 

@@ -2,8 +2,8 @@
 # ==============================================================================
 # ASHS Label Extraction Script
 # ==============================================================================
-# Extracts specific region labels from ASHS segmentation output into
-# individual binary mask files.
+# Extracts specific region labels from ASHS or HyperResASHS segmentation
+# output into individual binary mask files.
 #
 # Usage:
 #   bash ashs_extract_labels.sh                     # uses default config
@@ -11,7 +11,7 @@
 #
 # Requirements:
 #   - Python 3 with nibabel and numpy (standard on neuroimaging HPCs)
-#   - ASHS output directory with final/ segmentation files
+#   - ASHS or HyperResASHS output directory with final/ segmentation files
 #
 # Author: Generated for GridCell Analysis pipeline
 # Date:   2026-02-06
@@ -83,13 +83,32 @@ success "ASHS directory: $ASHS_DIR"
 
 # Check SEG_TYPE
 case "${SEG_TYPE:-}" in
-    corr_usegray|corr_nogray|heur) ;;
+    corr_usegray|corr_nogray|heur) ;;   # ASHS
+    native|hyperres) ;;                 # HyperResASHS
     *)
-        error "Invalid SEG_TYPE: '${SEG_TYPE:-}'. Must be: corr_usegray, corr_nogray, or heur"
+        error "Invalid SEG_TYPE: '${SEG_TYPE:-}'. Must be: corr_usegray, corr_nogray, heur (ASHS) or native, hyperres (HyperResASHS)"
         exit 1
         ;;
 esac
 success "Segmentation type: $SEG_TYPE"
+
+# HyperResASHS numbers its labels differently (ERC is 10, not 9), so its default
+# names come from the label file it writes next to the segmentations
+if [[ "$SEG_TYPE" == "native" || "$SEG_TYPE" == "hyperres" ]]; then
+    DEFAULT_LABEL_NAMES=()
+    label_file=$(find "$ASHS_DIR" -path '*/final/*itksnap_labels.txt' 2>/dev/null | head -1)
+    if [[ -n "$label_file" ]]; then
+        # Lines look like:   10   255 0 0   1  1  1   "ERC"   (spaces in names become _)
+        while read -r idx name; do
+            DEFAULT_LABEL_NAMES[$idx]="$name"
+        done < <(awk '!/^[[:space:]]*#/ && /"/ {
+                        name = $0; sub(/^[^"]*"/, "", name); sub(/".*$/, "", name)
+                        gsub(/[[:space:]]+/, "_", name); print $1, name }' "$label_file")
+        success "Label names from $label_file"
+    else
+        warn "No itksnap_labels.txt in $ASHS_DIR: masks without LABEL_NAMES are named label<N>"
+    fi
+fi
 
 # Check LABELS
 if [[ -z "${LABELS_TO_EXTRACT:-}" ]]; then
@@ -457,24 +476,28 @@ for sub in "${SUB_LIST[@]}"; do
             info "Processing: $sub/$ses  run=$run_dir"
 
             for hemi in "${HEMI_LIST[@]}"; do
-                # Determine input filename
+                # Determine input filename (without the subject/session prefix)
                 case "$SEG_TYPE" in
-                    corr_usegray) seg_suffix="lfseg_corr_usegray" ;;
-                    corr_nogray)  seg_suffix="lfseg_corr_nogray" ;;
-                    heur)         seg_suffix="lfseg_heur" ;;
+                    corr_usegray) seg_file="${hemi}_lfseg_corr_usegray" ;;
+                    corr_nogray)  seg_file="${hemi}_lfseg_corr_nogray" ;;
+                    heur)         seg_file="${hemi}_lfseg_heur" ;;
+                    native)       seg_file="tse_native_seg_${hemi}" ;;          # HyperResASHS, T2w grid
+                    hyperres)     seg_file="tse_patch_hyperres_seg_${hemi}" ;;  # HyperResASHS, ~0.4 mm patch
                 esac
 
                 # Try multiple filename conventions in order:
-                #   1) sub-XX_ses-YY_<hemi>_<seg>.nii.gz  (session in filename)
-                #   2) sub-XX_ses-YY_<hemi>_<seg>.nii
-                #   3) sub-XX_<hemi>_<seg>.nii.gz         (session only in path)
-                #   4) sub-XX_<hemi>_<seg>.nii
+                #   1) sub-XX_ses-YY_<seg>.nii.gz  (session in filename; hyperashs scripts use -I sub-XX_ses-YY)
+                #   2) sub-XX_<seg>.nii.gz         (session only in path)
+                #   3) <seg>.nii.gz                (HyperResASHS run without -I)
+                # each also as .nii
                 input_file=""
                 for candidate in \
-                    "${local_final}/${sub}_${ses}_${hemi}_${seg_suffix}.nii.gz" \
-                    "${local_final}/${sub}_${ses}_${hemi}_${seg_suffix}.nii" \
-                    "${local_final}/${sub}_${hemi}_${seg_suffix}.nii.gz" \
-                    "${local_final}/${sub}_${hemi}_${seg_suffix}.nii"
+                    "${local_final}/${sub}_${ses}_${seg_file}.nii.gz" \
+                    "${local_final}/${sub}_${ses}_${seg_file}.nii" \
+                    "${local_final}/${sub}_${seg_file}.nii.gz" \
+                    "${local_final}/${sub}_${seg_file}.nii" \
+                    "${local_final}/${seg_file}.nii.gz" \
+                    "${local_final}/${seg_file}.nii"
                 do
                     if [[ -f "$candidate" ]]; then
                         input_file="$candidate"
@@ -483,7 +506,7 @@ for sub in "${SUB_LIST[@]}"; do
                 done
 
                 if [[ -z "$input_file" ]]; then
-                    warn "  Segmentation not found: ${sub}_(${ses}_)?${hemi}_${seg_suffix}.nii(.gz) in $local_final"
+                    warn "  Segmentation not found: (${sub}_(${ses}_)?)?${seg_file}.nii(.gz) in $local_final"
                     TOTAL_ERRORS=$((TOTAL_ERRORS + 1))
                     ERROR_FILES+=("$sub/$ses/$hemi — file not found")
                     continue
@@ -510,9 +533,8 @@ for sub in "${SUB_LIST[@]}"; do
                     voxels=$(extract_label_python "$input_file" "$output_file" "$lbl" 2>&1) || {
                         exit_code=$?
                         if [[ $exit_code -eq 2 ]]; then
-                            warn "  Label $lbl ($label_name) $hemi: 0 voxels — file saved but empty"
-                            # Still save the file (it was created by Python)
-                            TOTAL_EXTRACTED=$((TOTAL_EXTRACTED + 1))
+                            warn "  Label $lbl ($label_name) $hemi: 0 voxels — no mask written"
+                            TOTAL_SKIPPED=$((TOTAL_SKIPPED + 1))
                         else
                             error "  Failed to extract label $lbl ($label_name) from $hemi: $voxels"
                             TOTAL_ERRORS=$((TOTAL_ERRORS + 1))

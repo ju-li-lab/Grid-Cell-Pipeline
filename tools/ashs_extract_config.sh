@@ -12,8 +12,9 @@
 # ------------------------------------------------------------------------------
 # 1) INPUT: Where is the ASHS output?
 # ------------------------------------------------------------------------------
-# Full path to the top-level ASHS output directory.
+# Full path to the top-level ASHS output directory of one atlas.
 # This directory should contain sub-XX folders.
+# HyperResASHS output works too: its atlas folder, e.g. .../derivatives/hyperashs/PMC_Atlas
 #
 # Example:  /sc-projects/sc-proj-cc02-brainspace/sirius_wip/ashs_output
 ASHS_DIR="/charite-store-f/f-cc04-stahn_lab/projects/SOLIS/Data/mri/bids/derivatives/ashs/ashs_oap_atlas"
@@ -26,6 +27,11 @@ ASHS_DIR="/charite-store-f/f-cc04-stahn_lab/projects/SOLIS/Data/mri/bids/derivat
 #   corr_usegray   — corrected with gray matter info (RECOMMENDED for most uses)
 #   corr_nogray    — corrected without gray matter info
 #   heur           — heuristic-based segmentation
+#
+# For HyperResASHS output pick one of these instead:
+#
+#   native         — on the T2w grid, like the ASHS segmentations (RECOMMENDED for ROIs)
+#   hyperres       — the ~0.4 mm isotropic segmentation, a patch around the hippocampus
 #
 SEG_TYPE="corr_usegray"
 
@@ -51,6 +57,16 @@ SEG_TYPE="corr_usegray"
 #   12 = PHC (Parahippocampal Cortex)
 #   13 = MISC2
 #   14 = CS (Collateral Sulcus)
+#
+# HyperResASHS PMC_Atlas numbers its labels differently:
+#   7 = misc   9 = Meninges_PHC   10 = ERC   11 = BA35   12 = BA36   13 = PHC
+#   14 = ColSul   16 = OTSul   17 = Meninges   18 = Amygdala   19 = ChorPlex   20 = WM
+#   hippocampus, front part:  21 = antCA1  22 = antCA2  23 = antDG  24 = antCA3  28 = antSUB
+#   hippocampus, back part:   31 = postCA1 32 = postCA2 33 = postDG 34 = postCA3 38 = postSUB
+#   (1-6 and 8 — CA1, CA2, DG, CA3, head, tail, SUB — exist but stay empty)
+# Without LABEL_NAMES its masks are named after the label file it writes, e.g.
+# label-ERC. Give them names of their own (e.g. LABEL_NAMES="hyERC") if ASHS
+# masks with the same name go into the same folder.
 #
 # Example: extract ERC only
 LABELS_TO_EXTRACT="3 4"

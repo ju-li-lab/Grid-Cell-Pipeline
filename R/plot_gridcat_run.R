@@ -9,7 +9,7 @@
 library(dplyr)
 library(ggplot2)
 
-GRIDCAT_RUN <- c("GLM_output_6f_pmod_avg0_thr00_ev23_HRF11_unwarp1")      # NULL = first imported run, or name one from run_info
+GRIDCAT_RUN <- c("GLM_output_6f_pmod_oap_avg0_ev23")      # NULL = first imported run, or name one from run_info
 HEMI        <- "right"   # "bilat", "left" or "right" — never pool hemispheres
 SUBJCODE <- "s" # allows filtering SIRIUS data for crew vs control
 EXCLUDE  <- c("sub-06c06", "sub-01c06")   # stalled subjects; character(0) keeps everyone

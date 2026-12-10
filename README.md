@@ -217,12 +217,19 @@ output, which the GridCAT prep reads so the event files line up.
 ## ROI masks
 
 ```
-ASHS segmentation
+ASHS or HyperResASHS segmentation
    └─ tools/ashs_extract_labels.sh   (configured by tools/ashs_extract_config.sh)
         └─ per-hemisphere masks
              └─ tools/move_rois.sh   imports them into <DERIV_ROOT>/rois/
                   └─ the coreg stage reslices them into EPI space
 ```
+
+For HyperResASHS output, point `ASHS_DIR` at its atlas folder (e.g.
+`derivatives/hyperashs/PMC_Atlas`) and set `SEG_TYPE="native"`: that segmentation
+is on the T2w grid, like ASHS's. HyperResASHS numbers its labels differently
+(ERC is 10, not 9), so the label list in the config has its own section, and
+masks without `LABEL_NAMES` take their names from the label file HyperResASHS
+writes.
 
 ### When the coregistration will not hold
 
